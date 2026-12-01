@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Want 2 Copy</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f8;--fg:#15181b;--mu:#667078;--card:#fff;--bd:#dde1e5;--ac:#0f4c5c;--acf:#fff;--er:#b42318;--ok:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1012;--fg:#e8ebed;--mu:#8a949c;--card:#14181b;--bd:#262c31;--ac:#6bb8cb;--acf:#0d1012;--er:#f08a82;--ok:#6ccb9a}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:380px}
+.brand{font-weight:600;font-size:15px;margin-bottom:18px;letter-spacing:.2px}
+form{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:26px 24px}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 20px;font-size:14px}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;padding:10px 11px;font:inherit;color:var(--fg);background:transparent;border:1px solid var(--bd);border-radius:4px}
+input:focus{outline:2px solid var(--ac);outline-offset:-1px;border-color:var(--ac)}
+button{width:100%;padding:11px;font:inherit;font-weight:500;color:var(--acf);background:var(--ac);border:0;border-radius:4px;cursor:pointer;margin-top:4px}
+button:disabled{opacity:.55;cursor:default}
+button.g{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+.links{display:flex;justify-content:space-between;margin-top:18px;font-size:13px}
+a{color:var(--ac);text-decoration:none;font-weight:500}
+a:hover{text-decoration:underline}
+#msg{min-height:20px;margin-top:12px;font-size:13px}
+.err{color:var(--er)}.ok{color:var(--ok)}
+#code{letter-spacing:8px;font-size:20px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">Want 2 Copy</div>
+
+<form id="signin" data-v>
+<h1>Sign in</h1><p class="sub">Enter your account details to continue.</p>
+<label>Email<input type="email" id="si_e" autocomplete="username" required></label>
+<label>Password<input type="password" id="si_p" autocomplete="current-password" required></label>
+<button>Continue</button>
+<div class="links"><a href="#" data-go="forgot">Forgot password</a><a href="#" data-go="signup">Create account</a></div>
+</form>
+
+<form id="signup" data-v hidden>
+<h1>Create account</h1><p class="sub">Use at least 8 characters including a letter and a number. We will email you a code to verify your address.</p>
+<label>Full name<input id="su_n" autocomplete="name" required></label>
+<label>Email<input type="email" id="su_e" autocomplete="email" required></label>
+<label>Password<input type="password" id="su_p" autocomplete="new-password" minlength="8" required></label>
+<label>Confirm password<input type="password" id="su_c" autocomplete="new-password" minlength="8" required></label>
+<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<button>Send code</button>
+<div class="links"><a href="#" data-go="signin">Back to sign in</a></div>
+</form>
+
+<form id="forgot" data-v hidden>
+<h1>Reset password</h1><p class="sub">Enter your email and we will send a verification code.</p>
+<label>Email<input type="email" id="fp_e" autocomplete="username" required></label>
+<button>Send code</button>
+<div class="links"><a href="#" data-go="signin">Back to sign in</a></div>
+</form>
+
+<form id="otp" data-v hidden>
+<h1>Verify your email</h1><p class="sub" id="otpsub"></p>
+<label>Verification code<input id="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>
+<label id="npw" hidden>New password<input type="password" id="np" autocomplete="new-password" minlength="8"></label>
+<button>Verify</button>
+<div class="links"><a href="#" id="resend">Resend code</a><a href="#" data-go="signin">Cancel</a></div>
+</form>
+
+<form id="locked" data-v hidden>
+<h1>Membership inactive</h1><p class="sub" id="lk"></p>
+<button type="button" id="again">Check again</button>
+<button type="button" class="g" id="out" style="margin-top:10px">Sign out</button>
+</form>
+
+<div id="msg" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbxml6-YOIXO5j7LuNR-0j9KBLsopmgImLzOf0rKVsgwlhGyubc9WISbl-D0nFJgN3VqgA/exec';
+const $=s=>document.querySelector(s);
+let ctx={};
+
+function show(id){document.querySelectorAll('[data-v]').forEach(f=>f.hidden=f.id!==id);msg('');const i=$('#'+id+' input');if(i)i.focus()}
+function msg(t,ok){const m=$('#msg');m.textContent=t;m.className=ok?'ok':'err'}
+async function post(action,data){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action,...data})});
+  return r.json();
+}
+function submit(id,fn){
+  $('#'+id).addEventListener('submit',async e=>{
+    e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+    try{await fn()}catch(x){msg('Network error. Check your connection and try again.')}
+    b.disabled=false;
+  });
+}
+function openOtp(again){
+  ctx.again=again;show('otp');
+  $('#npw').hidden=ctx.purpose!=='reset';$('#np').required=ctx.purpose==='reset';
+  $('#otpsub').textContent='We sent a 6-digit code to '+ctx.email+'. It expires in 10 minutes.';
+  $('#code').value='';$('#np').value='';$('#code').focus();
+}
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.go)});
+
+submit('signin',async()=>{
+  const email=$('#si_e').value.trim(),password=$('#si_p').value;
+  const go=()=>post('loginStart',{email,password});
+  const r=await go();if(!r.ok){msg(r.msg);return}
+  ctx={purpose:'login',email};openOtp(go);
+});
+submit('signup',async()=>{
+  const name=$('#su_n').value.trim(),email=$('#su_e').value.trim(),password=$('#su_p').value;
+  if(password!==$('#su_c').value){msg('Passwords do not match.');return}
+  if(!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)){msg('Password must be at least 8 characters with a letter and a number.');return}
+  const go=()=>post('signupStart',{name,email,password,hp:$('#hp').value});
+  const r=await go();if(!r.ok){msg(r.msg);return}
+  ctx={purpose:'signup',email};openOtp(go);
+});
+submit('forgot',async()=>{
+  const email=$('#fp_e').value.trim();
+  const go=()=>post('forgotStart',{email});
+  const r=await go();if(!r.ok){msg(r.msg);return}
+  ctx={purpose:'reset',email};openOtp(go);
+});
+submit('otp',async()=>{
+  const otp=$('#code').value.trim(),email=ctx.email;let r;
+  if(ctx.purpose==='login'){
+    r=await post('loginVerify',{email,otp});if(!r.ok){msg(r.msg);return}
+    localStorage.setItem('ds_token',r.token);await loadApp();
+  }else if(ctx.purpose==='signup'){
+    r=await post('signupVerify',{email,otp});if(!r.ok){msg(r.msg);return}
+    show('signin');msg('Account created. You can now sign in.',true);
+  }else{
+    r=await post('forgotVerify',{email,otp,password:$('#np').value});if(!r.ok){msg(r.msg);return}
+    show('signin');msg('Password updated. You can now sign in.',true);
+  }
+});
+$('#resend').onclick=async e=>{
+  e.preventDefault();
+  try{const r=await ctx.again();r.ok?msg('A new code has been sent.',true):msg(r.msg)}catch(x){msg('Network error.')}
+};
+$('#again').onclick=()=>loadApp();
+$('#out').onclick=async()=>{
+  const t=localStorage.getItem('ds_token');localStorage.removeItem('ds_token');
+  if(t)try{await post('logout',{token:t})}catch(x){}
+  show('signin');
+};
+
+async function loadApp(){
+  const t=localStorage.getItem('ds_token');
+  if(!t){show('signin');return}
+  try{
+    const r=await post('app',{token:t});
+    if(r.ok){window.DS_API=API;document.open();document.write(r.html);document.close();return}
+    if(r.code==='inactive'){show('locked');$('#lk').textContent=r.msg;return}
+  }catch(x){msg('Network error. Check your connection and reload.');return}
+  localStorage.removeItem('ds_token');show('signin');
+}
+loadApp();
+</script>
+</body>
+</html>
