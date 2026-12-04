@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Want 2 Copy</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f8;--fg:#15181b;--mu:#667078;--card:#fff;--bd:#dde1e5;--ac:#0f4c5c;--acf:#fff;--er:#b42318;--ok:#067647}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1012;--fg:#e8ebed;--mu:#8a949c;--card:#14181b;--bd:#262c31;--ac:#6bb8cb;--acf:#0d1012;--er:#f08a82;--ok:#6ccb9a}}
@@ -153,7 +152,11 @@ async function loadApp(){
   if(!t){show('signin');return}
   try{
     const r=await post('app',{token:t});
-    if(r.ok){window.DS_API=API;document.open();document.write(r.html);document.close();return}
+    if(r.ok){
+      const f=document.createElement('iframe');
+      f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff';
+      f.srcdoc=r.html.replace('<head>','<head><script>window.DS_API='+JSON.stringify(API)+';<\/script>');
+      document.body.style.overflow='hidden';document.body.appendChild(f);return}
     if(r.code==='inactive'){show('locked');$('#lk').textContent=r.msg;return}
   }catch(x){msg('Network error. Check your connection and reload.');return}
   localStorage.removeItem('ds_token');show('signin');
